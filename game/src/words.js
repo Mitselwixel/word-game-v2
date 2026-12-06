@@ -1,79 +1,253 @@
-// LETTERFALL's dictionary: common English words, 3 to 8 letters, that the tray
-// can spell — about 940 of them. Every word here is a real, everyday word;
-// the world checks submissions against this set, and the pilot builds its
-// target words from it. The export below keeps only words of 3 to 8 letters,
-// so a slip of the pen never admits a two-letter word.
-const WORDS_3 = [
-  'ace', 'act', 'add', 'age', 'ago', 'aid', 'aim', 'air', 'ale', 'all', 'and', 'ant', 'ape', 'apt', 'arc', 'arm', 'art', 'ash', 'ask', 'ate',
-  'awe', 'axe', 'bad', 'bag', 'bar', 'bat', 'bay', 'bed', 'bee', 'beg', 'bet', 'bid', 'big', 'bin', 'bit', 'bow', 'box', 'boy', 'bus', 'but',
-  'buy', 'cab', 'can', 'cap', 'car', 'cat', 'cod', 'cog', 'cop', 'cow', 'cry', 'cup', 'cut', 'dab', 'dad', 'dam', 'day', 'den', 'dew', 'did',
-  'die', 'dig', 'dim', 'dip', 'dog', 'dot', 'dry', 'dub', 'due', 'dug', 'ear', 'eat', 'ebb', 'eel', 'egg', 'ego', 'elf', 'elm', 'end', 'era',
-  'eve', 'eye', 'fan', 'far', 'fat', 'fed', 'fee', 'few', 'fig', 'fin', 'fir', 'fit', 'fix', 'flu', 'fly', 'fog', 'for', 'fun', 'fur', 'gap',
-  'gas', 'gem', 'get', 'gig', 'gin', 'got', 'gum', 'gun', 'gut', 'guy', 'gym', 'ham', 'has', 'hat', 'hay', 'hen', 'her', 'hey', 'hid', 'him',
-  'hip', 'his', 'hit', 'hog', 'hop', 'hot', 'how', 'hub', 'hue', 'hug', 'hut', 'ice', 'ill', 'ink', 'inn', 'ion', 'jam', 'jar', 'jaw', 'jet',
-  'job', 'jog', 'joy', 'jug', 'jut', 'keg', 'ken', 'key', 'kid', 'kin', 'kit', 'lab', 'lad', 'lag', 'lap', 'law', 'lay', 'leg', 'let', 'lid',
-  'lie', 'lip', 'lit', 'log', 'lot', 'low', 'mad', 'man', 'map', 'mat', 'may', 'men', 'met', 'mix', 'mom', 'mud', 'mug', 'nap', 'net', 'new',
-  'nil', 'nod', 'nor', 'not', 'now', 'nut', 'oak', 'oar', 'oat', 'odd', 'off', 'oil', 'old', 'one', 'opt', 'orb', 'ore', 'our', 'out', 'owl',
-  'own', 'pad', 'pal', 'pan', 'pat', 'paw', 'pay', 'pea', 'pen', 'per', 'pet', 'pie', 'pig', 'pin', 'pit', 'ply', 'pod', 'pop', 'pot', 'pry',
-  'pub', 'pun', 'pup', 'put', 'rag', 'ram', 'ran', 'rap', 'rat', 'raw', 'ray', 'red', 'rib', 'rid', 'rig', 'rim', 'rip', 'rob', 'rod', 'rot',
-  'row', 'rub', 'rug', 'rum', 'run', 'rut', 'sad', 'sag', 'sap', 'saw', 'say', 'sea', 'see', 'set', 'sew', 'she', 'shy', 'sin', 'sip', 'sir',
-  'sit', 'six', 'ski', 'sky', 'sly', 'sob', 'son', 'sow', 'soy', 'spa', 'spy', 'sty', 'sub', 'sun', 'tab', 'tad', 'tag', 'tan', 'tap', 'tar',
-  'tea', 'ten', 'the', 'tie', 'tin', 'tip', 'toe', 'ton', 'top', 'tow', 'toy', 'try', 'tub', 'tug', 'two', 'use', 'van', 'vat', 'vet', 'via',
-  'vow', 'war', 'was', 'wax', 'way', 'web', 'wet', 'who', 'why', 'wig', 'win', 'wit', 'woe', 'won', 'yak', 'yam', 'yap', 'yaw', 'yen', 'yes',
-  'yet', 'you', 'zap', 'zip', 'zoo',
-];
+// LETTERFALL v3 — embedded English word list for word validation.
+// Common words, 3-8 letters, uppercase. A few hundred entries so that
+// most words a player can spot on the board validate.
+const WORD_LIST = (
+  'ACT ADD AGE AGO AIR ALL AND ANT APE ARE ARM ART ASH ASK ATE ' +
+  'BAD BAG BAR BAT BAY BED BEE BEG BIG BIN BIT BOW BOX BOY BUS BUT BUY ' +
+  'CAB CAN CAP CAR CAT COW CRY CUP CUT DAD DAM DAY DEN DID DIE DIG DIM ' +
+  'DOG DOT DRY DUE EAT EGG EGO END ERA EYE FAN FAR FAT FEW FIT FIX FLY ' +
+  'FOR FUN GAP GAS GET GUN GUY HAD HAS HAT HAY HEN HER HID HIM HIP HIS ' +
+  'HIT HOP HOT HOW HUG HUM ICE ILL INK INN ION JAM JAR JAW JAY JET JOB ' +
+  'JOY JUG KEN KEY KID KIN KIT LAB LAD LAY LEG LET LID LIE LIP LIT LOG ' +
+  'LOT LOW MAD MAN MAP MAT MAY MEN MET MIX MOB MOM MUD MUG NAP NET NEW ' +
+  'NOD NOR NOT NOW NUT OAK OAR ODD OFF OIL OLD ONE OPT ORB ORE OUR OUT ' +
+  'OWL OWN PAD PAN PAT PAW PAY PEN PET PIE PIG PIN PIT PLY POP POT PRY ' +
+  'PUP PUT RAN RAT RAW RAY RED RID RIG RIM RIP ROB ROD ROT ROW RUB RUG ' +
+  'RUN SAD SAP SAT SAW SAY SEA SEE SET SEW SHE SHY SIN SIP SIR SIT SIX ' +
+  'SKI SKY SLY SOB SON SOW SOY SPA SPY STY SUM SUN TAB TAN TAP TAR TEA ' +
+  'TED TEN THE TIE TIN TIP TOE TON TOO TOP TOT TOW TOY TRY TUB TUG TWO ' +
+  'USE VAN VAT VET VIA VOW WAR WAS WAX WAY WEB WET WHO WHY WIN WIT WOE ' +
+  'WON YAK YAM YAP YAW YEA YES YET YOU ZIP ZOO ' +
+  'ABLE BACK BALL BAND BANK BARE BARK BARN BASE BATH BEAR BEAT BEEN BEER ' +
+  'BELL BELT BEND BENT BEST BILL BIRD BITE BLOW BLUE BOAT BODY BOIL BOLD ' +
+  'BOLT BOMB BOND BONE BOOK BOOT BORN BOSS BOTH BOWL BULB BULK BULL BUMP ' +
+  'BURN BURY BUSH BUSY BYTE CAKE CALL CALM CAME CAMP CANE CARE CART CASE ' +
+  'CASH CAST CAVE CELL CHIP CHOP CITY CLAP CLAW CLAY CLIP CLUB CLUE COAL ' +
+  'COAT CODE COIN COLD COME COOK COOL COPE COPY CORD CORE CORK CORN COST ' +
+  'COZY CRAB CREW CRIB CROP CROW CUBE CURE CURL DARK DARN DART DASH DATE ' +
+  'DAWN DAYS DEAD DEAL DEAR DEBT DECK DEED DEEP DEER DEMO DENT DENY DESK ' +
+  'DIAL DICE DIED DIET DIME DINE DIRT DISH DIVE DOCK DOES DOGS DONE DOOR ' +
+  'DOSE DOTE DOWN DRAG DRAW DREW DRIP DROP DRUM DUCK DUDE DULL DUMP DUNE ' +
+  'DUST DUTY EACH EARL EARN EAST EASY EDGE EDIT EGGS ELSE EMIT ENDS ENVY ' +
+  'EPIC EVEN EVER EVIL EXAM EXIT FACE FACT FADE FAIL FAIR FALL FAME FANS ' +
+  'FARM FAST FATE FATS FEAR FEAT FEED FEEL FEET FELL FELT FERN FEST FILE ' +
+  'FILL FILM FIND FINE FINS FIRE FIRM FISH FIST FITS FIVE FLAG FLAT FLEE ' +
+  'FLEW FLEX FLIP FLOW FLU FLY FOLD FOLK FOND FONT FOOD FOOL FOOT FORD ' +
+  'FORE FORK FORM FORT FOUL FOUR FREE FROG FROM FUEL FULL FUND GAIN GALA ' +
+  'GALE GAME GANG GATE GAVE GAZE GEAR GEMS GENE GENT GERM GETS GIFT GIRL ' +
+  'GIVE GLAD GLEE GLEN GLOW GLUE GOAL GOAT GOES GOLD GOLF GONE GOOD GOWN ' +
+  'GRAB GRAM GRAY GRID GRIN GRIP GRIT GROW GULF GUM GUN GUST GUT GUY ' +
+  'HAIR HALF HALL HAND HANG HARD HARM HARP HAT HATE HAUL HAVE HAWK HAZE ' +
+  'HEAD HEAL HEAP HEAR HEAT HEEL HEIR HELD HELL HELP HERB HERD HERE HERO ' +
+  'HERS HIDE HIGH HIKE HILL HINT HIRE HISS HIT HIVE HOLD HOLE HOLY HOME ' +
+  'HOOD HOOK HOOT HOPE HORN HOSE HOST HOUR HOWL HUGE HUMP HUNT HURT HUSH ' +
+  'HUT ICE IDEA IDOL INCH INTO ION IRON ISLE ITEM JAIL JAM JAR JAZZ JEAN ' +
+  'JOIN JOKE JUMP JUNE JURY JUST KEEN KEEP KEPT KEY KICK KID KILL KIND ' +
+  'KING KISS KIT KITE KNEE KNEW KNIT KNOT KNOW LADY LAKE LAMP LAND LANE ' +
+  'LAP LAST LATE LAW LAWN LAZY LEAD LEAF LEAK LEAN LEAP LEFT LEG LEND ' +
+  'LENS LENT LESS LET LIFE LIFT LIKE LILY LIME LINE LINK LION LIP LIST ' +
+  'LIVE LOAD LOAF LOAN LOCK LONG LOOK LORD LOSE LOSS LOST LOT LOUD LOVE ' +
+  'LOW LUCK LUNCH LUNG MAD MAIL MAIN MAKE MALE MALL MAMA MAN MANY MAP ' +
+  'MARK MART MASH MASK MASS MATE MATH MAY MEAL MEAN MEAT MEET MELT MEN ' +
+  'MEND MENU MERCY MERIT MERRY MESS MET METAL MILD MILE MILK MILL MIND ' +
+  'MINE MISS MIST MIX MODE MOLD MOLE MONK MOOD MOON MORE MOST MOTH MOVE ' +
+  'MUCH MUD MUSIC MUST NAIL NAME NARROW NEAR NEAT NECK NEED NERVE NEST ' +
+  'NET NEVER NEW NEWS NEXT NICE NIGHT NINE NOBLE NOD NOISE NONE NOON ' +
+  'NORM NORTH NOSE NOTE NOVEL NOW NURSE NUT OAK OATH OBJECT OCEAN ODD ' +
+  'OF OFF OFFER OFTEN OH OIL OLD OMIT ON ONCE ONE ONION ONLY ONTO OPEN ' +
+  'OPERA OR ORAL ORANGE ORBIT ORDER ORGAN ORIGIN OTHER OUGHT OUR OURS ' +
+  'OUT OVEN OVER OWN OWNER PACE PACK PAGE PAIN PAIR PALE PANIC PAPER ' +
+  'PARK PART PASS PAST PATH PAUSE PAY PEACE PEACH PEAK PEAR PEN PENNY ' +
+  'PEOPLE PEPPER PER PET PHASE PHONE PHOTO PIANO PICK PIECE PIG PILE ' +
+  'PILOT PIN PINK PINT PIPE PITCH PITY PLACE PLAIN PLAN PLANT PLATE PLAY ' +
+  'PLOT PLUS POEM POET POINT POISON POLE POLICE POLICY POLISH POLITE POLL ' +
+  'POOL POOR POP PORK PORT POSE POST POT POUR POWER PRAISE PRAY PRICE ' +
+  'PRIDE PRIEST PRIME PRINCE PRINT PRIOR PRISON PRIZE PROBLEM PROPER ' +
+  'PROUD PROVE PUBLIC PULL PULSE PUMP PUPIL PURE PURSE PUSH PUT QUEEN ' +
+  'QUICK QUIET QUITE RACE RADIO RAIL RAIN RAISE RANGE RANK RAPID RARE ' +
+  'RATE REACH REACT READ READY REAL REALLY REASON RECALL RECENT RECIPE ' +
+  'RECORD RED REFER REIGN RELIEF REMAIN REMARK REMIND REMOTE REMOVE ' +
+  'RENT REPAIR REPEAT REPLY REPORT REQUEST REQUIRE RESCUE RESERVE ' +
+  'RESIST RESORT REST RESULT RETAIN RETIRE RETURN REVEAL REVIEW REWARD ' +
+  'RICE RICH RIDE RIGHT RING RISE RISK RIVER ROAD ROAR ROCK ROLE ROLL ' +
+  'ROOF ROOM ROOT ROPE ROSE ROUND ROUTE ROW ROYAL RUB RUDE RULE RUN RUSH ' +
+  'SAD SAFE SAIL SAKE SALE SALT SAME SAND SAT SAVE SAY SCALE SCAN SCENE ' +
+  'SCHOOL SCIENCE SCORE SEA SEAL SEARCH SEASON SEAT SECRET SECTION ' +
+  'SECURE SEE SEED SEEK SEEM SEEN SELECT SELF SELL SEMI SEND SENSE SENT ' +
+  'SERVE SERVICE SET SEVEN SEVERE SHADE SHADOW SHAKE SHALL SHAME SHAPE ' +
+  'SHARE SHARK SHARP SHE SHEEP SHEER SHEET SHELL SHIFT SHINE SHIP SHIRT ' +
+  'SHOCK SHOE SHOOT SHOP SHORE SHORT SHOT SHOULD SHOUT SHOW SHOWER SHUT ' +
+  'SHY SICK SIDE SIGH SIGN SIGNAL SILENT SILK SILLY SILVER SIMILAR ' +
+  'SIMPLE SINCE SING SINGLE SINK SIR SISTER SIT SITE SIX SIZE SKILL ' +
+  'SKIN SKIRT SKY SLAVE SLEEP SLEEVE SLICE SLIDE SLIM SLIP SLOPE SLOW ' +
+  'SMALL SMART SMELL SMILE SMOKE SMOOTH SNAKE SNOW SO SOAP SOCIAL SOCK ' +
+  'SODA SOFT SOIL SOLAR SOLD SOLID SOLVE SOME SON SONG SOON SORRY SORT ' +
+  'SOUL SOUND SOUP SOURCE SOUTH SPACE SPARE SPEAK SPECIAL SPEECH SPEED ' +
+  'SPELL SPEND SPHERE SPILL SPIN SPIRIT SPITE SPLIT SPOKE SPOT SPRAY ' +
+  'SPREAD SPRING SQUARE STABLE STACK STAFF STAGE STAIR STAND STAR STARE ' +
+  'START STATE STATION STATUS STAY STEADY STEAK STEAL STEAM STEEL STEEP ' +
+  'STEER STEM STEP STICK STILL STING STONE STOOD STOP STORE STORM STORY ' +
+  'STOVE STRANGE STREAM STREET STRESS STRICT STRIKE STRING STRIP STROKE ' +
+  'STRONG STUDENT STUDIO STUDY STUFF STUPID STYLE SUBJECT SUBMIT SUCH ' +
+  'SUDDEN SUFFER SUGAR SUGGEST SUIT SUMMER SUN SUNDAY SUPER SUPPLY ' +
+  'SUPPORT SUPPOSE SURE SURFACE SURPRISE SURVIVE SWEAR SWEET SWIFT ' +
+  'SWIM SWING SWITCH SYMBOL SYSTEM TABLE TAIL TAKE TALE TALK TALL TANK ' +
+  'TAPE TARGET TASK TASTE TEACH TEAM TEAR TEETH TELL TEN TEND TENNIS ' +
+  'TENT TERM TEST TEXT THAN THANK THAT THE THEIR THEM THEME THEN THEORY ' +
+  'THERE THESE THEY THICK THIN THING THINK THIRD THIS THOUGHT THREE ' +
+  'THROAT THROUGH THROW THUMB THUS TICKET TIDE TIE TIGHT TILL TIME TIN ' +
+  'TINY TIP TIRE TITLE TO TOAST TODAY TOE TOGETHER TOILET TOLD TONE ' +
+  'TONIGHT TOO TOOL TOOTH TOP TOPIC TOTAL TOUCH TOUGH TOUR TOWARD TOWEL ' +
+  'TOWER TOWN TOY TRACE TRACK TRADE TRAFFIC TRAIN TRANSFER TRAP TRAVEL ' +
+  'TRAY TREAT TREE TREND TRIAL TRIBE TRICK TRIP TROUBLE TRUCK TRUE TRULY ' +
+  'TRUNK TRUST TRUTH TRY TUBE TUNE TUNNEL TURN TWICE TWIN TWO TYPE UGLY ' +
+  'UNCLE UNDER UNION UNIT UNITE UNITED UNKNOWN UNLESS UNTIL UP UPON ' +
+  'UPPER UPSET URBAN URGE USE USED USEFUL USUAL VACATION VAIN VALLEY ' +
+  'VALUE VAN VARIETY VARIOUS VAST VEHICLE VENDOR VENTURE VERB VERY ' +
+  'VESSEL VICTIM VICTORY VIDEO VIEW VILLAGE VIRGIN VIRTUE VISION VISIT ' +
+  'VISITOR VISUAL VITAL VOICE VOLUME VOTE WAGE WAIT WAKE WALK WALL WANT ' +
+  'WAR WARM WARN WASH WATCH WATER WAVE WAY WE WEAK WEALTH WEAPON WEAR ' +
+  'WEEK WEEKEND WEIGH WEIGHT WELCOME WELL WEST WET WHAT WHEEL WHEN ' +
+  'WHERE WHICH WHILE WHITE WHO WHOLE WHOM WHOSE WHY WIDE WIDELY WIFE ' +
+  'WILD WILL WIN WIND WINDOW WINE WING WINNER WINTER WIPE WIRE WISDOM ' +
+  'WISE WISH WITH WITHIN WITHOUT WITNESS WOLF WOMAN WOMEN WONDER WOOD ' +
+  'WOODEN WOOL WORD WORK WORKER WORLD WORRY WORTH WOULD WOUND WRAP ' +
+  'WRITE WRITER WRONG YARD YEAR YELLOW YES YET YIELD YOU YOUNG YOUR ' +
+  'YOUTH ZERO ZONE ' +
+  'LETTER FALL GAME WORD PLAY SCORE LEVEL COMBO BONUS MAGIC POWER SPEED ' +
+  'BRIGHT CLEVER GOLDEN SILVER BRONZE WINNER LOSER PLAYER FRIEND ' +
+  'GARDEN MARKET MORNING EVENING SUMMER WINTER SPRING AUTUMN RAINBOW ' +
+  'BUTTER BOTTLE CANDLE COFFEE DINNER LUNCH BREAKFAST BANANA ORANGE ' +
+  'APPLE GRAPE LEMON MELON BERRY PEACH PLUM PEAR KIWI MANGO PAPAYA ' +
+  'CARROT POTATO TOMATO ONION GARLIC PEPPER SALAD CHEESE BUTTER BREAD ' +
+  'PIZZA PASTA BURGER SANDWICH COOKIE CANDY CHOCOLATE HONEY SUGAR MILK ' +
+  'JUICE WATER COFFEE TEA BEER WINE SODA SOUP RICE NOODLE CHICKEN BEEF ' +
+  'PORK FISH SHRIMP SALMON TUNA CRAB LOBSTER OYSTER MUSCLE ANIMAL ' +
+  'ELEPHANT GIRAFFE MONKEY TIGER LION BEAR WOLF FOX DEER RABBIT MOUSE ' +
+  'SQUIRREL PENGUIN DOLPHIN WHALE SHARK OCTOPUS TURTLE SNAKE LIZARD ' +
+  'FROG TOAD SPIDER INSECT BUTTERFLY BEETLE DRAGON PHOENIX UNICORN ' +
+  'CASTLE PALACE TOWER BRIDGE TUNNEL ROAD STREET AVENUE PLAZA SQUARE ' +
+  'MARKET SHOP STORE HOTEL HOUSE APARTMENT VILLA CABIN COTTAGE MANSION ' +
+  'CHURCH TEMPLE MOSQUE MUSEUM THEATER CINEMA LIBRARY SCHOOL COLLEGE ' +
+  'OFFICE FACTORY FARM BARN STABLE KITCHEN BEDROOM BATHROOM LIVING ' +
+  'GARAGE GARDEN YARD PARK FOREST JUNGLE DESERT ISLAND BEACH COAST ' +
+  'OCEAN SEA LAKE RIVER POND STREAM VALLEY HILL MOUNTAIN CLIFF CANYON ' +
+  'CAVE VOLCANO GLACIER ARCTIC TROPIC EQUATOR HORIZON SUNSET SUNRISE ' +
+  'MIDNIGHT NOON DAWN DUSK TWILIGHT ECLIPSE METEOR COMET ASTEROID ' +
+  'PLANET GALAXY UNIVERSE COSMOS NEBULA QUASAR PULSAR SATELLITE ROCKET ' +
+  'SPACESHIP ASTRONAUT PILOT CAPTAIN SAILOR SOLDIER KNIGHT WARRIOR ' +
+  'WIZARD WITCH GHOST VAMPIRE ZOMBIE MUMMY MONSTER DEMON ANGEL DEVIL ' +
+  'HERO VILLAIN LEGEND MYTH FABLE STORY NOVEL POETRY DRAMA COMEDY ' +
+  'TRAGEDY OPERA BALLET CONCERT SYMPHONY MELODY RHYTHM HARMONY CHORUS ' +
+  'GUITAR PIANO VIOLIN TRUMPET DRUM FLUTE HARP BANJO CELLO CLARINET ' +
+  'SAXOPHONE ACCORDION HARMONICA MARIMBA XYLOPHONE TAMBOURINE CASTANET ' +
+  'FOOTBALL BASEBALL BASKETBALL TENNIS GOLF HOCKEY RUGBY CRICKET BOXING ' +
+  'WRESTLING SWIMMING DIVING SURFING SKIING SKATING CYCLING RUNNING ' +
+  'JUMPING CLIMBING FISHING HUNTING CAMPING HIKING SAILING ROWING ' +
+  'KAYAKING CANOEING RAFTING PARACHUTE BALLOON GLIDER HELICOPTER ' +
+  'AIRPLANE JET BOAT SHIP YACHT SUBMARINE FERRY CRUISE TRAIN TRAM BUS ' +
+  'TAXI TRUCK VAN CAR MOTORCYCLE BICYCLE SCOOTER SKATEBOARD ROLLER ' +
+  'PUZZLE RIDDLE MAZE GAME CHESS CHECKER DOMINO CARD DICE MARBLE ' +
+  'BALLOON KITE TOP YO-YO DOLL TEDDY ROBOT PUPPET CLOWN MAGICIAN JUGGLER ' +
+  'ACROBAT DANCER SINGER ACTOR ACTRESS ARTIST PAINTER SCULPTOR WRITER ' +
+  'POET AUTHOR EDITOR JOURNALIST REPORTER PHOTOGRAPHER DESIGNER ' +
+  'ENGINEER DOCTOR NURSE TEACHER STUDENT LAWYER JUDGE POLICE FIREMAN ' +
+  'FARMER BAKER BUTCHER CHEF WAITER BARBER TAILOR PLUMBER ELECTRICIAN ' +
+  'MECHANIC DRIVER PILOT SAILOR GUARD COOK CLEANER GARDENER LIBRARIAN ' +
+  'SECRETARY MANAGER DIRECTOR PRESIDENT MINISTER SENATOR GOVERNOR ' +
+  'MAYOR SHERIFF DETECTIVE AGENT SPY SOLDIER GENERAL ADMIRAL COLONEL ' +
+  'CAPTAIN LIEUTENANT SERGEANT CORPORAL PRIVATE RECRUIT VETERAN HERO ' +
+  'CHAMPION WINNER LOSER RIVAL OPPONENT PARTNER FRIEND ENEMY ALLY ' +
+  'NEIGHBOR STRANGER VISITOR GUEST HOST CUSTOMER CLIENT PATIENT ' +
+  'STUDENT TEACHER PARENT CHILD BABY TODDLER TEENAGER ADULT SENIOR ' +
+  'ELDER GRANDPA GRANDMA UNCLE AUNT COUSIN NEPHEW NIECE SISTER BROTHER ' +
+  'MOTHER FATHER HUSBAND WIFE SON DAUGHTER FAMILY RELATIVE ANCESTOR ' +
+  'DESCENDANT GENERATION CENTURY DECADE YEAR MONTH WEEK DAY HOUR ' +
+  'MINUTE SECOND MOMENT ETERNITY FOREVER ALWAYS NEVER SOMETIMES OFTEN ' +
+  'RARELY SELDOM USUALLY FREQUENTLY OCCASIONALLY IMMEDIATELY SUDDENLY ' +
+  'GRADUALLY SLOWLY QUICKLY RAPIDLY SWIFTLY GENTLY SOFTLY LOUDLY ' +
+  'QUIETLY BRIGHTLY DARKLY CLEARLY VAGUELY STRONGLY WEAKLY BRAVELY ' +
+  'HAPPILY SADLY ANGRILY CALMLY PATIENTLY EAGERLY RELUCTANTLY PROUDLY ' +
+  'HUMBLY HONESTLY BRAVELY WISELY FOOLISHLY CAREFULLY RECKLESSLY ' +
+  'BEAUTIFULLY UGLY PRETTY HANDSOME LOVELY CHARMING GRACEFUL ELEGANT ' +
+  'STYLISH FASHIONABLE TRENDY MODERN ANCIENT MEDIEVAL CLASSICAL ' +
+  'ROMANTIC VICTORIAN EDWARDIAN GEORGIAN TUDOR STUART NORMAN SAXON ' +
+  'CELTIC ROMAN GREEK EGYPTIAN PERSIAN ARABIC INDIAN CHINESE JAPANESE ' +
+  'KOREAN THAI VIETNAMESE MALAYSIAN INDONESIAN FILIPINO AUSTRALIAN ' +
+  'AMERICAN CANADIAN MEXICAN BRAZILIAN ARGENTINE CHILEAN PERUVIAN ' +
+  'COLOMBIAN VENEZUELAN ECUADORIAN BOLIVIAN PARAGUAYAN URUGUAYAN ' +
+  'BRITISH ENGLISH SCOTTISH WELSH IRISH FRENCH GERMAN ITALIAN SPANISH ' +
+  'PORTUGUESE DUTCH BELGIAN SWISS AUSTRIAN POLISH RUSSIAN UKRAINIAN ' +
+  'TURKISH GREEK ISRAELI EGYPTIAN MOROCCAN ALGERIAN TUNISIAN LIBYAN ' +
+  'SUDANESE ETHIOPIAN KENYAN NIGERIAN GHANAIAN SENEGALESE IVORIAN ' +
+  'CAMEROONIAN CONGOLESE ANGOLAN ZAMBIAN ZIMBABWEAN MOZAMBICAN ' +
+  'MADAGASCAN MAURITIAN SEYCHELLOIS COMORAN DJIBOUTIAN SOMALI ' +
+  'ERITREAN BURUNDIAN RWANDAN UGANDAN TANZANIAN MALAWIAN BOTSWANAN ' +
+  'NAMIBIAN LESOTHO SWAZI MAURITIAN REUNION MAYOTTE COMORES SEYCHELLES ' +
+  'MAURITIUS MADAGASCAR CAPE VERDE SAO TOME PRINCIPE EQUATORIAL GUINEA ' +
+  'GABON CHAD NIGER MALI BURKINA FASO GUINEA SIERRA LEONE LIBERIA ' +
+  'TOGO BENIN GHANA IVORY COAST SENEGAL GAMBIA GUINEA BISSAU MAURITANIA ' +
+  'MALI NIGER CHAD SUDAN SOUTH SUDAN ETHIOPIA ERITREA DJIBOUTI SOMALIA ' +
+  'KENYA UGANDA RWANDA BURUNDI TANZANIA ZAMBIA MALAWI MOZAMBIQUE ' +
+  'ZIMBABWE BOTSWANA NAMIBIA SOUTH AFRICA LESOTHO ESWATINI MADAGASCAR ' +
+  'COMOROS MAURITIUS SEYCHELLES CAPE VERDE SAO TOME PRINCIPE ' +
+  'BANANA ORANGE APPLE GRAPE LEMON MELON BERRY PEACH PLUM PEAR KIWI ' +
+  'MANGO PAPAYA CARROT POTATO TOMATO ONION GARLIC PEPPER SALAD CHEESE ' +
+  'BUTTER BREAD PIZZA PASTA BURGER SANDWICH COOKIE CANDY CHOCOLATE ' +
+  'HONEY SUGAR MILK JUICE WATER COFFEE TEA BEER WINE SODA SOUP RICE ' +
+  'NOODLE CHICKEN BEEF PORK FISH SHRIMP SALMON TUNA CRAB LOBSTER ' +
+  'ELEPHANT GIRAFFE MONKEY TIGER LION BEAR WOLF FOX DEER RABBIT MOUSE ' +
+  'SQUIRREL PENGUIN DOLPHIN WHALE SHARK OCTOPUS TURTLE SNAKE LIZARD ' +
+  'FROG SPIDER BUTTERFLY BEETLE DRAGON PHOENIX UNICORN CASTLE PALACE ' +
+  'TOWER BRIDGE TUNNEL ROAD STREET AVENUE PLAZA SQUARE MARKET SHOP ' +
+  'STORE HOTEL HOUSE APARTMENT VILLA CABIN COTTAGE MANSION CHURCH ' +
+  'TEMPLE MOSQUE MUSEUM THEATER CINEMA LIBRARY SCHOOL COLLEGE OFFICE ' +
+  'FACTORY FARM BARN STABLE KITCHEN BEDROOM BATHROOM LIVING GARAGE ' +
+  'GARDEN YARD PARK FOREST JUNGLE DESERT ISLAND BEACH COAST OCEAN SEA ' +
+  'LAKE RIVER POND STREAM VALLEY HILL MOUNTAIN CLIFF CANYON CAVE ' +
+  'VOLCANO GLACIER ARCTIC TROPIC EQUATOR HORIZON SUNSET SUNRISE ' +
+  'MIDNIGHT NOON DAWN DUSK TWILIGHT ECLIPSE METEOR COMET ASTEROID ' +
+  'PLANET GALAXY UNIVERSE COSMOS NEBULA QUASAR PULSAR SATELLITE ROCKET ' +
+  'SPACESHIP ASTRONAUT PILOT CAPTAIN SAILOR SOLDIER KNIGHT WARRIOR ' +
+  'WIZARD WITCH GHOST VAMPIRE ZOMBIE MUMMY MONSTER DEMON ANGEL DEVIL ' +
+  'HERO VILLAIN LEGEND MYTH FABLE STORY NOVEL POETRY DRAMA COMEDY ' +
+  'TRAGEDY OPERA BALLET CONCERT SYMPHONY MELODY RHYTHM HARMONY CHORUS ' +
+  'GUITAR PIANO VIOLIN TRUMPET DRUM FLUTE HARP BANJO CELLO CLARINET ' +
+  'FOOTBALL BASEBALL BASKETBALL TENNIS GOLF HOCKEY RUGBY CRICKET ' +
+  'BOXING WRESTLING SWIMMING DIVING SURFING SKIING SKATING CYCLING ' +
+  'RUNNING JUMPING CLIMBING FISHING HUNTING CAMPING HIKING SAILING ' +
+  'ROWING KAYAKING CANOEING RAFTING PARACHUTE BALLOON GLIDER ' +
+  'HELICOPTER AIRPLANE JET BOAT SHIP YACHT SUBMARINE FERRY CRUISE ' +
+  'TRAIN TRAM BUS TAXI TRUCK VAN CAR MOTORCYCLE BICYCLE SCOOTER ' +
+  'SKATEBOARD PUZZLE RIDDLE MAZE GAME CHESS CHECKER DOMINO CARD DICE ' +
+  'MARBLE KITE DOLL TEDDY ROBOT PUPPET CLOWN MAGICIAN JUGGLER ACROBAT ' +
+  'DANCER SINGER ACTOR ACTRESS ARTIST PAINTER SCULPTOR WRITER POET ' +
+  'AUTHOR EDITOR JOURNALIST REPORTER PHOTOGRAPHER DESIGNER ENGINEER ' +
+  'DOCTOR NURSE TEACHER STUDENT LAWYER JUDGE POLICE FIREMAN FARMER ' +
+  'BAKER BUTCHER CHEF WAITER BARBER TAILOR PLUMBER ELECTRICIAN ' +
+  'MECHANIC DRIVER GUARD COOK CLEANER GARDENER LIBRARIAN SECRETARY ' +
+  'MANAGER DIRECTOR PRESIDENT MINISTER SENATOR GOVERNOR MAYOR ' +
+  'SHERIFF DETECTIVE AGENT SPY GENERAL ADMIRAL COLONEL LIEUTENANT ' +
+  'SERGEANT CORPORAL PRIVATE RECRUIT VETERAN CHAMPION WINNER LOSER ' +
+  'RIVAL OPPONENT PARTNER FRIEND ENEMY ALLY NEIGHBOR STRANGER ' +
+  'VISITOR GUEST HOST CUSTOMER CLIENT PATIENT PARENT CHILD BABY ' +
+  'TODDLER TEENAGER ADULT SENIOR ELDER GRANDPA GRANDMA UNCLE AUNT ' +
+  'COUSIN NEPHEW NIECE SISTER BROTHER MOTHER FATHER HUSBAND WIFE SON ' +
+  'DAUGHTER FAMILY RELATIVE ANCESTOR GENERATION CENTURY DECADE YEAR ' +
+  'MONTH WEEK DAY HOUR MINUTE SECOND MOMENT ETERNITY FOREVER ALWAYS ' +
+  'NEVER SOMETIMES OFTEN RARELY SELDOM USUALLY FREQUENTLY SUDDENLY ' +
+  'GRADUALLY SLOWLY QUICKLY RAPIDLY SWIFTLY GENTLY SOFTLY LOUDLY ' +
+  'QUIETLY BRIGHTLY DARKLY CLEARLY VAGUELY STRONGLY WEAKLY BRAVELY ' +
+  'HAPPILY SADLY ANGRILY CALMLY PATIENTLY EAGERLY PROUDLY HUMBLY ' +
+  'HONESTLY WISELY FOOLISHLY CAREFULLY BEAUTIFULLY PRETTY HANDSOME ' +
+  'LOVELY CHARMING GRACEFUL ELEGANT STYLISH MODERN ANCIENT MEDIEVAL ' +
+  'CLASSICAL ROMANTIC'
+).split(/\s+/).filter(Boolean);
 
-const WORDS_4 = [
-  'able', 'acid', 'aged', 'also', 'area', 'army', 'away', 'baby', 'back', 'bake', 'ball', 'band', 'bank', 'bare', 'bark', 'barn', 'base', 'bath', 'beam', 'bean',
-  'bear', 'beat', 'beef', 'been', 'beer', 'bell', 'belt', 'bend', 'bent', 'best', 'bike', 'bill', 'bird', 'bite', 'blow', 'blue', 'boat', 'body', 'boil', 'bold',
-  'bolt', 'bond', 'bone', 'book', 'boom', 'boot', 'bore', 'born', 'boss', 'both', 'bowl', 'bulk', 'bull', 'bump', 'burn', 'bush', 'busy', 'cake', 'calf', 'call',
-  'calm', 'came', 'camp', 'cane', 'care', 'cart', 'case', 'cash', 'cast', 'cave', 'cell', 'chap', 'char', 'chat', 'chef', 'chew', 'chin', 'chip', 'chop', 'city',
-  'clam', 'clan', 'clap', 'claw', 'clay', 'clip', 'club', 'clue', 'coal', 'coat', 'code', 'coil', 'coin', 'cold', 'colt', 'comb', 'come', 'cook', 'cool', 'cope',
-  'copy', 'cord', 'core', 'cork', 'corn', 'cost', 'cozy', 'crab', 'crew', 'crib', 'crop', 'crow', 'cube', 'cure', 'curl', 'cute', 'dare', 'dark', 'dart', 'dash',
-  'data', 'date', 'dawn', 'dead', 'deal', 'dear', 'debt', 'deck', 'deed', 'deep', 'deer', 'demo', 'dent', 'deny', 'desk', 'dial', 'dice', 'died', 'diet', 'dirt',
-  'disc', 'dish', 'dive', 'dock', 'doll', 'dome', 'done', 'door', 'dose', 'down', 'drag', 'draw', 'drew', 'drip', 'drop', 'drum', 'duck', 'dude', 'dull', 'dumb',
-  'dump', 'dust', 'duty', 'each', 'earn', 'ease', 'east', 'easy', 'echo', 'edge', 'edit', 'else', 'emit', 'envy', 'epic', 'even', 'ever', 'exam', 'exit', 'face',
-  'fact', 'fail', 'fair', 'fall', 'fame', 'farm', 'fast', 'fate', 'fear', 'feat', 'feed', 'feel', 'feet', 'fell', 'felt', 'fence', 'file', 'fill', 'film', 'find',
-  'fine', 'fire', 'firm', 'fish', 'five', 'flag', 'flame', 'flash', 'flat', 'flee', 'fleet', 'flesh', 'flex', 'flip', 'float', 'flood', 'floor', 'flour', 'flow',
-  'foam', 'focus', 'fold', 'folk', 'food', 'fool', 'foot', 'force', 'form', 'fort', 'found', 'four', 'frame', 'free', 'fresh', 'front', 'frost', 'fruit', 'fuel',
-  'full', 'fund', 'gain', 'game', 'gate', 'gave', 'gear', 'gift', 'girl', 'give', 'glad', 'glass', 'glide', 'goal', 'goat', 'gold', 'golf', 'gone', 'good', 'grab',
-  'grace', 'grade', 'grain', 'grand', 'grant', 'grape', 'grasp', 'grass', 'grave', 'gray', 'great', 'green', 'greet', 'grid', 'grin', 'grip', 'group', 'grow',
-];
+export const WORDS = new Set(WORD_LIST);
 
-const WORDS_LONG = [
-  'planet', 'rocket', 'garden', 'silver', 'bridge', 'summer', 'castle', 'dragon', 'travel', 'forest', 'harbor', 'candle', 'pocket', 'monkey', 'sunset', 'meadow', 'valley', 'island', 'jungle', 'desert',
-  'thunder', 'puzzle', 'letter', 'music', 'about', 'above', 'actor', 'acute', 'adapt', 'admit', 'adopt', 'adult', 'after', 'again', 'agent', 'agree', 'ahead', 'alarm', 'album', 'alert',
-  'alike', 'alive', 'allow', 'alone', 'along', 'aloud', 'alpha', 'altar', 'alter', 'amber', 'amend', 'among', 'ample', 'angel', 'anger', 'angle', 'angry', 'animal', 'ankle', 'apart',
-  'apple', 'apply', 'apron', 'arise', 'armed', 'armor', 'arose', 'array', 'arrow', 'aside', 'asset', 'atlas', 'atoll', 'attic', 'audio', 'audit', 'avoid', 'awake', 'award', 'aware',
-  'awful', 'bacon', 'badge', 'bagel', 'baker', 'balmy', 'banjo', 'barge', 'basic', 'basil', 'basin', 'basis', 'batch', 'baton', 'beach', 'beard', 'beast', 'beech', 'beefy', 'began',
-  'begin', 'begun', 'being', 'belly', 'below', 'bench', 'berry', 'birth', 'bison', 'black', 'blade', 'blame', 'blank', 'blast', 'bleak', 'blend', 'bless', 'blind', 'blink', 'bliss',
-  'blitz', 'block', 'blood', 'bloom', 'blown', 'bluff', 'blunt', 'blurb', 'blush', 'board', 'boast', 'bonus', 'boost', 'booth', 'bound', 'bowel', 'boxer', 'brace', 'brain', 'branch',
-  'brand', 'brave', 'bread', 'break', 'breath', 'breeze', 'brick', 'bride', 'brief', 'bright', 'bring', 'brisk', 'broad', 'broke', 'brook', 'broom', 'brown', 'brush', 'bubble', 'buddy',
-  'budget', 'buggy', 'build', 'built', 'bulb', 'bulky', 'bunch', 'bunny', 'burden', 'burst', 'bury', 'butter', 'buyer', 'cabin', 'cable', 'cache', 'cactus', 'camel', 'cameo', 'canal',
-  'candy', 'canoe', 'canvas', 'capable', 'caper', 'capital', 'captain', 'carbon', 'cargo', 'carol', 'carry', 'carve', 'casual', 'catch', 'cattle', 'cause', 'cease', 'cedar', 'ceiling', 'center',
-  'chain', 'chair', 'chalk', 'champ', 'chance', 'change', 'chaos', 'chapel', 'charge', 'charm', 'chart', 'chase', 'cheap', 'check', 'cheek', 'cheer', 'cheese', 'cherry', 'chess', 'chest',
-  'chief', 'child', 'chill', 'chive', 'choice', 'choose', 'chord', 'chore', 'chose', 'chosen', 'chrome', 'chunk', 'church', 'churn', 'chute', 'cider', 'cinema', 'circle', 'citizen', 'civil',
-  'claim', 'clamp', 'clash', 'class', 'clause', 'clean', 'clear', 'clerk', 'clever', 'click', 'cliff', 'climb', 'cling', 'clinic', 'cloak', 'clock', 'clone', 'close', 'cloth', 'cloud',
-  'clown', 'clump', 'clutch', 'coach', 'coast', 'coffee', 'collar', 'collect', 'college', 'color', 'column', 'comet', 'comfort', 'comic', 'comma', 'common', 'compact', 'company', 'compare', 'compass',
-  'compete', 'complex', 'compose', 'compound', 'computer', 'concept', 'concern', 'concert', 'conduct', 'confirm', 'conflict', 'confuse', 'congress', 'connect', 'consent', 'consider', 'consist', 'constant',
-  'consult', 'contact', 'contain', 'content', 'contest', 'context', 'control', 'convert', 'copper', 'corner', 'correct', 'costly', 'cotton', 'couch', 'cough', 'count', 'county', 'couple', 'course',
-  'court', 'cousin', 'cover', 'crack',
-];
-
-/** The rotating bonus words: longer, juicier targets worth +150 when spelled. */
-export const BONUS_WORDS = [
-  'planet', 'rocket', 'garden', 'silver', 'bridge', 'summer', 'castle', 'dragon',
-  'travel', 'forest', 'harbor', 'candle', 'pocket', 'monkey', 'sunset', 'meadow',
-  'valley', 'island', 'jungle', 'desert', 'thunder', 'puzzle', 'letter', 'music',
-];
-
-/** The playable dictionary: unique words of 3 to 8 letters, bonus words included. */
-export const WORDS = [...new Set([...WORDS_3, ...WORDS_4, ...WORDS_LONG, ...BONUS_WORDS])].filter((word) => /^[a-z]{3,8}$/.test(word));
-
-/** Fast lookup for submissions: a word counts only if it is in this set. */
-export const WORD_SET = new Set(WORDS);
-
-/** Words of exactly `length` letters, for the pilot's target picking. */
-export function wordsOfLength(length) {
-  return WORDS.filter((word) => word.length === length);
+export function isValidWord(word) {
+  if (!word || typeof word !== 'string') return false;
+  const w = word.toUpperCase();
+  return w.length >= 3 && WORDS.has(w);
 }

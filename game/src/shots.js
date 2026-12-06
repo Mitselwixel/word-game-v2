@@ -1,175 +1,139 @@
-// The screenshot scenes behind ?shot=title|play|bonus|end. Each one plays the
-// real rules forward from a fresh world for a fixed number of steps, steered
-// by a simple autopilot (pick a target word and stick to it, catch its next
-// letter when it falls, rescue a letter about to hit the ground, submit a
-// finished word — and chase the bonus word whenever the tray starts it), so
-// the frame is what a real game looks like and the same seed always gives
-// the same frame.
-import { FIELD, GAME_SECONDS, STEP, TRAY_MAX } from './config.js';
-import { EVENT_OVER } from './world.js';
-import { WORDS, WORD_SET } from './words.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+// LETTERFALL v3 — screenshot staging (?shot=...) and in-page self-test (?selftest=1).
+import { CONFIG, LETTER_BAG } from './config.js';
+import { makeRng, pickLetter } from './random.js';
 
-const TITLE_SECONDS = 5;
-const PLAY_SECONDS = 45;
-const BONUS_LIMIT_SECONDS = 90;
-const END_PLAY_SECONDS = 115;
-const END_LIMIT_SECONDS = 130;
-/** A letter this close to the ground is rescued before it costs a life. */
-const RESCUE_DISTANCE = 150;
-/** The pilot only catches a letter once it has fallen this far: a human
- *  watches the rain before grabbing, so the field stays populated. */
-const CATCH_MIN_Y = 100;
-
-/** The lowest falling letter of `ch`, or null. */
-function fallingLetter(state, ch) {
-  let found = null;
-  for (const letter of state.letters) {
-    if (!letter.active || letter.ch !== ch) continue;
-    if (found === null || letter.y > found.y) found = letter;
-  }
-  return found;
+export function getParam(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+export function getShot() {
+  return getParam('shot');
 }
 
-/** The lowest falling letter of `ch` that has fallen far enough to catch. */
-function catchableLetter(state, ch) {
-  const letter = fallingLetter(state, ch);
-  return letter !== null && letter.y > CATCH_MIN_Y ? letter : null;
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** The lowest falling letter nearest the ground, or null. */
-function lowestFalling(state) {
-  let found = null;
-  for (const letter of state.letters) {
-    if (!letter.active) continue;
-    if (found === null || letter.y > found.y) found = letter;
+// Stage a fixed scene for screenshots. Deterministic-ish, no network.
+export function stageShot(game, shot) {
+  const rng = makeRng(20261206);
+  const letters = () => pickLetter(rng, LETTER_BAG);
+  if (shot === 'title') {
+    // Default title screen — nothing to start.
+    return;
   }
-  return found;
-}
-
-/**
- * One autopilot decision for the world. It plays the way a sharp player
- * would: submit a finished word, throw away a tray that can grow into
- * nothing, chase the bonus word whenever the tray starts it, otherwise catch
- * the next letter of the first word the tray can grow into, and rescue any
- * letter about to hit the ground — a life is worth more than a prefix.
- * Returns true when it did something; false means it waited for the rain.
- */
-export function pilotStep(world, mode, ctx = {}) {
-  const state = world.state;
-  if (state.over) return false;
-  const tray = world.trayWord();
-
-  // A finished word is submitted at once.
-  if (tray.length >= 3 && WORD_SET.has(tray)) {
-    world.submitWord();
-    return true;
+  if (shot === 'play') {
+    game.start();
+    const cols = [0, 1, 2, 3, 4, 5, 6, 7, 1, 3, 5, 2, 4, 6];
+    cols.forEach((c) => game.spawnSettled(letters(), c));
+    return;
   }
-  if (tray.length >= TRAY_MAX || (tray.length > 0 && !world.trayIsPrefix())) {
-    world.clearTray();
-    return true;
+  if (shot === 'bonus') {
+    game.start();
+    // A forming word: C-A-T selected, plus filler tiles around it.
+    const tC = game.spawnSettled('C', 1);
+    const tA = game.spawnSettled('A', 2);
+    const tT = game.spawnSettled('T', 3);
+    ['R', 'S', 'E', 'N', 'L', 'O', 'P', 'I', 'D', 'G'].forEach((l, i) => {
+      game.spawnSettled(l, [0, 4, 5, 6, 7, 0, 4, 5, 6, 7][i]);
+    });
+    game.world.score = 120;
+    game.world.combo = 2;
+    game.world.wordsCleared = 1;
+    game.refreshHud();
+    [tC, tA, tT].forEach((t) => { if (t) game.selectTile(t); });
+    return;
   }
-
-  // Chase the bonus word whenever the tray has started it: catch its next
-  // letter when it falls, and while waiting, save letters about to land by
-  // catching them and taking them straight back out of the tray.
-  if (tray.length > 0 && state.bonusWord.startsWith(tray)) {
-    const needed = state.bonusWord[tray.length];
-    if (catchableLetter(state, needed) !== null) {
-      world.catchLetter(needed);
-      return true;
-    }
-    const lowest = lowestFalling(state);
-    if (lowest !== null && lowest.y > FIELD.groundY - RESCUE_DISTANCE && state.tray.length < TRAY_MAX) {
-      world.catchLetter(lowest.ch);
-      world.backspaceTray();
-      return true;
-    }
-    return false;
-  }
-  if (mode === 'bonus' && !state.bonusWord.startsWith(tray)) {
-    world.clearTray();
-    return true;
-  }
-
-  // Otherwise, the first word the tray can grow into whose next letter is
-  // falling right now (never in bonus mode: there the tray builds the bonus
-  // word and nothing else).
-  if (mode !== 'bonus') {
-    for (const candidate of WORDS) {
-      if (candidate.length <= tray.length || !candidate.startsWith(tray)) continue;
-      const needed = candidate[tray.length];
-      if (catchableLetter(state, needed) !== null) {
-        world.catchLetter(needed);
-        return true;
+  if (shot === 'finish') {
+    game.start();
+    // Fill every column to the top line, then one more tile ends the game.
+    for (let c = 0; c < CONFIG.COLS; c++) {
+      let guard = 0;
+      while (game.world.stacks[c] < CONFIG.ROWS - 1 && guard < 20) {
+        game.spawnSettled(letters(), c);
+        guard += 1;
       }
     }
-  }
-
-  // Nothing to build toward: rescue a letter about to land, or start fresh
-  // with the lowest falling letter when the tray is empty.
-  const lowest = lowestFalling(state);
-  if (lowest !== null) {
-    if (lowest.y > FIELD.groundY - RESCUE_DISTANCE && state.tray.length < TRAY_MAX) {
-      world.catchLetter(lowest.ch);
-      return true;
-    }
-    if (tray.length === 0 && lowest.y > CATCH_MIN_Y) {
-      world.catchLetter(lowest.ch);
-      return true;
-    }
-  }
-  return false;
-}
-
-/** Advance the world `seconds` of game time under the pilot. */
-function playForward(world, seconds, mode, ctx = {}) {
-  const steps = Math.floor(seconds / STEP);
-  for (let index = 0; index < steps; index += 1) {
-    pilotStep(world, mode, ctx);
-    if (world.step(STEP) & EVENT_OVER) break;
+    game.spawnSettled('X', 0);
+    game.checkOver();
+    return;
   }
 }
 
-/**
- * Set `world` to the named scene (title, play, bonus or end; any other name
- * is title) and return the screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  if (name === 'play') {
-    world.reset(false);
-    playForward(world, PLAY_SECONDS, 'play');
-    return { screen: SCREEN_PLAY, best: world.state.score };
-  }
-  if (name === 'bonus') {
-    // Play the real game until the tray holds the first three letters of the
-    // bonus word: the shot shows the bonus panel's progress, the tray and
-    // the gold tiles falling. The pilot chases the bonus word whenever the
-    // tray starts it, so this state is reached, not posed.
-    world.reset(false);
-    const ctx = {};
-    const limit = Math.floor(BONUS_LIMIT_SECONDS / STEP);
-    for (let index = 0; index < limit; index += 1) {
-      const tray = world.trayWord();
-      const bonus = world.state.bonusWord;
-      if (tray.length >= 3 && bonus.startsWith(tray)) break;
-      pilotStep(world, 'play', ctx);
-      if (world.step(STEP) & EVENT_OVER) break;
+// Automated in-page checks: valid submit scores + clears tiles, invalid
+// submit is rejected, a full stack ends the game, restart resets.
+// Results land in #selftest as JSON and in document.title.
+export async function runSelfTest(game) {
+  const steps = [];
+  const check = (label, ok) => {
+    steps.push({ label, ok: !!ok });
+    return !!ok;
+  };
+  const out = document.getElementById('selftest');
+  const finish = () => {
+    const pass = steps.every((s) => s.ok);
+    const result = { pass, steps };
+    if (out) out.textContent = JSON.stringify(result);
+    document.title = pass ? 'SELFTEST PASS' : 'SELFTEST FAIL';
+    if (window.console) console.log('SELFTEST', JSON.stringify(result));
+    return pass;
+  };
+  try {
+    game.start();
+    await wait(300);
+    check('game starts', game.world.started && !game.world.over);
+
+    const tC = game.spawnLetter('C');
+    const tA = game.spawnLetter('A');
+    const tT = game.spawnLetter('T');
+    check('spawn C-A-T tiles', !!(tC && tA && tT));
+
+    game.selectTile(tC);
+    game.selectTile(tA);
+    game.selectTile(tT);
+    check('select 3 tiles', game.world.selectedIds.length === 3);
+
+    const scoreBefore = game.world.score;
+    const catIds = [tC.id, tA.id, tT.id];
+    game.submit();
+    await wait(1000);
+    check('valid word CAT scores', game.world.score > scoreBefore);
+    check('valid word clears tiles',
+      catIds.every((id) => !game.tileById(id)));
+    check('wordsCleared increments', game.world.wordsCleared === 1);
+
+    const tX = game.spawnLetter('X');
+    const tQ = game.spawnLetter('Q');
+    const tZ = game.spawnLetter('Z');
+    game.selectTile(tX);
+    game.selectTile(tQ);
+    game.selectTile(tZ);
+    check('select XQZ tiles', game.world.selectedIds.length === 3);
+    const word6 = game.world.selectedIds.map((id) => game.tileById(id).letter).join('');
+    check('selected word is XQZ', word6 === 'XQZ');
+    const scoreMid = game.world.score;
+    game.submit();
+    await wait(1200);
+    check('invalid word XQZ rejected', game.world.score === scoreMid && game.world.wordsCleared === 1);
+    check('selection cleared after reject', game.world.selectedIds.length === 0);
+
+    for (let c = 0; c < CONFIG.COLS; c++) {
+      let guard = 0;
+      while (game.world.stacks[c] < CONFIG.ROWS && guard < 20) {
+        if (!game.spawnSettled('E', c)) break;
+        guard += 1;
+      }
     }
-    return { screen: SCREEN_PLAY, best: world.state.score };
+    game.checkOver();
+    await wait(400);
+    const overVisible = !document.getElementById('gameover-screen').classList.contains('hidden');
+    check('full stack triggers game over', game.world.over && overVisible);
+
+    game.restart();
+    await wait(400);
+    check('restart resets score and state',
+      game.world.score === 0 && !game.world.over && game.world.started);
+  } catch (err) {
+    steps.push({ label: 'exception: ' + (err && err.message), ok: false });
   }
-  if (name === 'end') {
-    world.reset(false);
-    playForward(world, END_PLAY_SECONDS, 'play');
-    // Then stop catching and let the clock run out, as a real round ends.
-    const limit = Math.floor((END_LIMIT_SECONDS - END_PLAY_SECONDS) / STEP);
-    for (let index = 0; index < limit; index += 1) {
-      if (world.step(STEP) & EVENT_OVER) break;
-      if (world.state.elapsed >= GAME_SECONDS) break;
-    }
-    return { screen: world.state.over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
-  }
-  world.reset(true);
-  for (let index = 0; index < TITLE_SECONDS / STEP; index += 1) world.step(STEP);
-  return { screen: SCREEN_TITLE, best: 0 };
+  return finish();
 }

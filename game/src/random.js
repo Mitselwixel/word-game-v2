@@ -1,34 +1,32 @@
-// A small seeded random source (mulberry32) so a screenshot seed replays the
-// same rain every time, and a few helpers the world and the pilot share.
-
-/** A deterministic generator: the same seed always yields the same sequence. */
-export function createRandom(seed) {
-  let state = seed >>> 0;
-  return function next() {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+// LETTERFALL v3 — small seeded-RNG helpers (no dependencies).
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-/** An integer in [min, max). */
-export function randomInt(random, min, max) {
-  return min + Math.floor(random() * (max - min));
+export function makeRng(seed) {
+  const s = seed == null ? (Date.now() % 2147483647) : seed;
+  return mulberry32(s);
 }
 
-/** A number in [min, max). */
-export function randomRange(random, min, max) {
-  return min + random() * (max - min);
+export function randInt(rng, min, max) {
+  return min + Math.floor(rng() * (max - min + 1));
 }
 
-/** One element of `items`, chosen uniformly. */
-export function randomPick(random, items) {
-  return items[Math.floor(random() * items.length)];
+export function pickLetter(rng, bag) {
+  return bag[Math.floor(rng() * bag.length)];
 }
 
-/** True with probability `p` (0 to 1). */
-export function randomChance(random, p) {
-  return random() < p;
+export function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
 }

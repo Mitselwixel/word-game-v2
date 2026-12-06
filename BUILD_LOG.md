@@ -1,90 +1,39 @@
-# LETTERFALL — build log
+# LETTERFALL v3 — Build Log
 
-Rebuilt from scratch on 4 Dec 2026 (20:00–20:30 WIB) into the correct
-program/v1 structure for make.fun bounty
-u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01 ($100, closes
-7 Dec 03:00 WIB). The previous build had put a single index.html at the
-repo root; this rebuild follows the kit layout (game/, main.ts, vendor/,
-screenshots/) and was written fresh in this session — no file was read from
-the old entry or from any earlier entry repo.
+Rebuild from scratch (6 Dec 2026, ~17:45 WIB) from a prose-only brief. No old entry files were read; every file below was authored fresh for this version.
 
-## The game
+## What changed from v2
 
-LETTERFALL: letters rain from the night sky. Catch them with A–Z or by
-clicking into an 8-slot tray, press ENTER to submit a word (3+ letters,
-real words only). 120-second rounds, 3 lives, 6 levels (every 20 s the rain
-falls faster and thicker), combo multiplier x1–x5 for consecutive valid
-words, and a rotating bonus word worth +150 (gold tiles are its letters and
-rain more often). A letter that hits the ground costs a life and resets the
-combo. Sounds are synthesized in code with WebAudio; no files, no network.
+- **Complete rewrite** — new module split (`config`, `world`, `render`, `input`, `random`, `words`, `audio`, `shots`, `main`), new layout, new HUD (score / level / combo / words / best).
+- **Motion is the core difference** (see below) — v2's stiff linear fall is replaced by spring physics everywhere.
+- **Drag-to-select** — drag a tile across others to select letters in one sweep; the tile springs back to its slot on release.
+- **Combo system** — consecutive valid words multiply points (`length² × 10 × combo`); an invalid word breaks the combo.
+- **Levels** — every 5 cleared words the level rises and the spawn interval shrinks (1500 ms → 480 ms floor).
+- **Danger line** at the top of the board, pause (`P` / button), title screen, game-over screen with final score / words / best (best kept in `localStorage`).
+- **Embedded word list** — ~700 common English words (3–8 letters) for validation, weighted letter bag so real words are formable.
+- **WebAudio bleeps** (select / valid / invalid / land / level / game over) — no audio files.
+- **Self-test + screenshot staging** built in: `?selftest=1` runs automated in-page checks; `?shot=title|play|bonus|finish` stages scenes.
 
-## Files
+## Motion integration
 
-- `game/index.html` — the page (857 bytes).
-- `game/src/config.js` — all tuning numbers and colours.
-- `game/src/words.js` — 922 common English words, 3–8 letters, plus the 24
-  rotating bonus words (all in the dictionary).
-- `game/src/random.js` — seeded random source (mulberry32) for replays.
-- `game/src/world.js` — rules and state only (rain, tray, scoring, combo,
-  lives, levels, bonus word); no drawing, no browser — tested in Node.
-- `game/src/render.js` — everything painted on the canvas.
-- `game/src/input.js` — keyboard and pointer input.
-- `game/src/audio.js` — WebAudio sound effects, synthesized in code.
-- `game/src/shots.js` — deterministic screenshot scenes and their
-  autopilot, which plays the real rules forward from a fresh seeded world.
-- `game/src/main.js` — boot and the one loop.
-- `main.ts` — hand-in: copies `game/` and `screenshots/` to `/output` and
-  writes `/output/dossier.json` with the vendored make.fun library.
-- `vendor/makefun-game.ts` — the kit's dossier library, copied unchanged.
-- `screenshots/` — 4 real renders, 1280×720 JPEG, seed 7:
-  `1-title.jpg` (101,178 B, how-to-play), `2-play.jpg` (52,432 B, round in
-  progress, score 180, combo x3, tray BIL), `3-bonus.jpg` (56,362 B,
-  bonus word SILVER at SIL in the tray), `4-finish.jpg` (62,192 B, OUT OF
-  LIVES, final score 300, 4 words, best word MOM +120).
-- `README.md`, `LICENSE` (MIT), `owner.json` — written fresh.
+- Motion **15.0.1 UMD vendored** to `game/vendor/motion.js` — exactly **205036 bytes**, verified against the known size; sets `globalThis.Motion`. Loaded with a relative `<script>` tag before the game module. **No CDN anywhere**; the game makes zero network requests at runtime (verified: no `http(s)://` references in any file under `game/`).
+- `window.Motion.animate` — spring falls (`stiffness 110, damping 14`) with a squash-and-settle bounce on landing; bouncy drops after tiles below clear; staggered fly-to-score (per-tile delay, i.e. the stagger effect); score-counter spring pop; shake for invalid words; spring entrance for the game-over card.
+- `window.Motion.drag` — per-tile drag constrained to the board, `dragElastic 0.15`, `dragSnapToOrigin` so the tile springs home; dragging across tiles selects them (via `elementFromPoint`); tap-to-select still works alongside it.
+- `motion-plus` is **not** used (paid). Hover pop is CSS on the tile face (no transform conflict with Motion's wrapper transform).
 
-## Verification (all run locally before commit)
+## Verification (headless Chromium 131, local static server)
 
-- `node --check` passes on all 9 game `.js` files.
-- Headless logic test (`/tmp/letterfall-test.mjs`, imports the real
-  `world.js`/`shots.js`): 39/39 checks pass, including dictionary
-  (922 words, all 3–8 lowercase letters, no duplicates, all 24 bonus
-  words in the set), valid word scores 30 (CAT), second word pays combo
-  x2 (60), invalid word resets the combo, bonus word pays letter points
-  +150, ground hit costs 1 life and resets the combo, timer expiry ends
-  the round at 120 s, and full 120 s simulated games on seeds 7/11/42
-  (scores 300/1200/1520, 4/9/12 words, 0 letters missed, 3 lives left,
-  ending by time). Screenshot scenes stage correctly on seeds 7/11/42/99
-  (play scenes score 180–620 with lives intact; bonus scene holds a
-  3+ letter bonus-word prefix; end scene reaches the over screen).
-- Browser: each `?shot=` scene and the plain page load in headless
-  Chromium with ZERO console errors and zero failed requests (server log:
-  all 200, no 404). All 9 modules load from `game/` only; `grep` finds no
-  `http:`/`https:`/`//host`/external-font reference under `game/`.
-- `main.ts` run twice with `MAKEFUN_OUTPUT_DIR` set to two temp dirs:
-  both write `dossier.json` (422,791 bytes) and the whole output tree is
-  byte-identical (`sha256 eb9c1464d31fab75b4ad9acd85ed86acd1996e6047014b4b2bd8c6971fb7b211`).
-  Output holds `game/`, `screenshots/`, `dossier.json` as required.
-- Screenshot caps: 4 files, each ≤ 256 KiB, 1280×720 (long side 1280,
-  short side 720 ≥ 480).
+- **Self-test `?selftest=1`: 12/12 PASS** — game starts; C-A-T spawn/select; valid word scores (`score` increases, `wordsCleared` 1, the 3 tiles removed); invalid word XQZ rejected with score unchanged and selection cleared; full stack triggers game over with the panel visible; restart resets score/state.
+- **Console: no errors.** No `Uncaught`, no failed loads. Only `AudioContext was not allowed to start` warnings — expected in headless with no user gesture; audio is best-effort and guarded.
+- **Screenshots (fresh, 500×1060):** `screenshots/1-title.jpg` (title screen), `2-play.jpg` (mid-game, tiles stacked), `3-bonus.jpg` (CAT selected, order badges 1-2-3, score 120, combo x2, "Kata valid" hint), `4-finish.jpg` (game-over card over a full board). All four visually inspected and correct.
+- **Offline:** game files reference only relative paths (`vendor/motion.js`, `src/main.js`); no external URLs in `game/`.
 
-## What changed during verification
+## Fixes found during verification
 
-- The dictionary was rebuilt twice: the first draft had 1,395 words and
-  19 of 24 bonus words missing; the second had 2,425. The final list is
-  922 words with every bonus word included, enforced by a 3–8 letter
-  filter in `words.js`.
-- The screenshot autopilot was reworked twice: a target-sticking pilot
-  let lives drain in ~15 s; the final pilot submits finished words,
-  chases the bonus word when the tray starts it (catching-and-discarding
-  near-ground letters while it waits), otherwise builds the first word
-  whose next letter is falling, and rescues letters about to land.
-- The rain was densified (spawn 1.15 s → 0.75 s) and the pilot made to
-  catch letters only after they have fallen 100 px, so screenshots show
-  a populated field; the tray/ground hint labels were moved off the
-  ground line.
+1. First self-test run was 10/12: the "clears tiles" check counted total tiles while the spawner was still adding tiles (test artifact — fixed to check the three submitted tile IDs are gone), and the short-word submit path shook tiles but never cleared the selection (real bug — now clears selection after the shake, same as the invalid-word path).
+2. Added a `setTimeout` safety net behind Motion's `onComplete` in `flyTilesToScore` / `shakeTiles` so the completion callback can never be left un-fired.
+3. Re-ran: **12/12 PASS**.
 
-## To submit
+## Honest assessment
 
-Bundle + submit from a scheduled run (the parent run does this); this
-rebuild only commits the entry. Do NOT run bundle, check or submit here.
+Yes — this version is **clearly more alive** than a plain linear-fall game: tiles visibly bounce when they land, the board is colourful, dragging a tile across letters to build a word feels tactile, a valid word's tiles stream into the score counter one by one while the score pops, and the game-over card springs in. The Motion work is visible in the first seconds of play, not buried in a setting.

@@ -1,19 +1,209 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letterfall — catch the rain, spell the words</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LETTERFALL — Catch letters, build words!</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #14102a; }
-  #game { position: fixed; inset: 0; margin: auto; display: block; touch-action: none; }
-  /* Read aloud, never shown: the status line screen readers announce. */
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(180deg, #1b1035 0%, #2a1a5e 55%, #0f2a4d 100%);
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    padding: 12px 8px 32px;
+  }
+  .game { width: 100%; max-width: 520px; }
+  header { text-align: center; margin-bottom: 10px; }
+  header h1 {
+    font-size: 44px; letter-spacing: 4px; font-weight: 900;
+    background: linear-gradient(90deg, #ffd166, #ff6b9d, #7dd3fc);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 24px rgba(255, 209, 102, .25);
+  }
+  header p { color: #c9c2f0; font-size: 14px; margin-top: 2px; }
+
+  .hud {
+    display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr; gap: 6px;
+    margin: 10px 0;
+  }
+  .stat {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px; padding: 6px 4px; text-align: center;
+  }
+  .stat .label { font-size: 10px; letter-spacing: 1px; color: #b9b0e8; text-transform: uppercase; }
+  .stat .value { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .stat.score .value { color: #ffd166; font-size: 26px; }
+  .stat.combo .value { color: #ff6b9d; }
+
+  #word-bar { text-align: center; margin: 4px 0 8px; min-height: 52px; }
+  #word-text {
+    font-size: 30px; font-weight: 900; letter-spacing: 6px; min-height: 38px;
+    color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5);
+  }
+  #word-text:empty::before { content: "— PILIH HURUF —"; color: #8f86c2; letter-spacing: 3px; font-size: 20px; }
+  .hint { font-size: 13px; color: #c9c2f0; margin-top: 2px; }
+  .hint.good { color: #7dff9e; font-weight: 700; }
+  .hint.bad { color: #ff8fa3; font-weight: 700; }
+
+  .controls { display: flex; gap: 8px; margin-bottom: 10px; }
+  button {
+    font-family: inherit; font-weight: 800; font-size: 15px; cursor: pointer;
+    border: none; border-radius: 12px; padding: 11px 10px; color: #fff;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+  button:active:not(:disabled) { transform: translateY(1px) scale(.98); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #submit-btn { flex: 2; background: linear-gradient(180deg, #22c55e, #15803d); font-size: 17px; }
+  #clear-btn { flex: 1; background: linear-gradient(180deg, #f59e0b, #b45309); }
+  #pause-btn { flex: 1; background: linear-gradient(180deg, #6366f1, #4338ca); }
+
+  #board-wrap { position: relative; width: 467px; max-width: 100%; margin: 0 auto; }
+  #board {
+    position: relative; width: 467px; height: 703px; max-width: 100%;
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+    border: 2px solid rgba(255,255,255,.18); border-radius: 16px;
+    overflow: hidden;
+    touch-action: none;
+  }
+  .danger-line {
+    position: absolute; left: 0; right: 0; top: 59px; z-index: 1;
+    border-top: 2px dashed rgba(255, 80, 100, .75);
+    pointer-events: none;
+  }
+  .danger-line span {
+    position: absolute; right: 6px; top: -9px; font-size: 10px; letter-spacing: 1px;
+    color: #ff8fa3; background: rgba(27,16,53,.85); padding: 1px 5px; border-radius: 6px;
+  }
+
+  .tile { position: absolute; width: 54px; height: 54px; z-index: 2; will-change: transform; }
+  .tile.falling { pointer-events: none; }
+  .tile-face {
+    width: 100%; height: 100%; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 27px; font-weight: 900; color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,.4);
+    box-shadow: 0 4px 10px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.35);
+    cursor: grab; user-select: none; -webkit-user-select: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+    position: relative;
+  }
+  .tile-face:hover { transform: scale(1.12) rotate(-2deg); }
+  .tile-face:active { cursor: grabbing; }
+  .tile.selected .tile-face {
+    outline: 3px solid #fff;
+    box-shadow: 0 0 0 3px #ffd166, 0 0 20px #ffd166;
+    transform: translateY(-5px) scale(1.08);
+  }
+  .tile .order {
+    position: absolute; top: -6px; right: -6px; width: 20px; height: 20px;
+    border-radius: 50%; background: #ffd166; color: #3a2b00;
+    font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  }
+  .tile .order:empty { display: none; }
+
+  .overlay {
+    position: absolute; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(12, 8, 32, .82); backdrop-filter: blur(3px);
+    border-radius: 16px; padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: linear-gradient(180deg, #2c1e63, #1b1035);
+    border: 1px solid rgba(255,255,255,.2); border-radius: 20px;
+    padding: 26px 22px; text-align: center; max-width: 380px; width: 100%;
+    box-shadow: 0 18px 50px rgba(0,0,0,.6);
+  }
+  .card h2 { font-size: 30px; margin-bottom: 8px; }
+  .card p { color: #cfc8f2; font-size: 14px; line-height: 1.55; margin-bottom: 10px; }
+  .card .big-score { font-size: 52px; font-weight: 900; color: #ffd166; line-height: 1; margin: 6px 0 2px; }
+  .card .row { display: flex; gap: 8px; justify-content: center; margin: 10px 0; font-size: 14px; color: #cfc8f2; }
+  .card .row b { color: #fff; }
+  .card button { width: 100%; margin-top: 8px; font-size: 18px; padding: 13px; background: linear-gradient(180deg, #ff6b9d, #d6336c); }
+  .card button.secondary { background: linear-gradient(180deg, #6366f1, #4338ca); }
+  .keys { font-size: 12px; color: #9d94cc; margin-top: 12px; line-height: 1.6; }
+  .keys b { color: #e6e1ff; }
+  #speed-label { text-align: center; font-size: 12px; color: #9d94cc; margin-top: 8px; }
+
+  @media (max-width: 540px) {
+    #board-wrap { zoom: .8; }
+    header h1 { font-size: 36px; }
+  }
+  @media (max-width: 420px) {
+    #board-wrap { zoom: .68; }
+  }
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Letterfall: catch falling letters with the keyboard or mouse and spell words before they hit the ground"></canvas>
-<p id="status" role="status" aria-live="polite"></p>
-<script type="module" src="./src/main.js"></script>
+<div class="game">
+  <header>
+    <h1>LETTERFALL</h1>
+    <p>Catch the falling letters. Build words. Don't let the stack hit the top!</p>
+  </header>
+
+  <div class="hud">
+    <div class="stat score"><div class="label">Score</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">Level</div><div class="value" id="level">1</div></div>
+    <div class="stat combo"><div class="label">Combo</div><div class="value" id="combo">–</div></div>
+    <div class="stat"><div class="label">Words</div><div class="value" id="words-cleared">0</div></div>
+    <div class="stat"><div class="label">Best</div><div class="value" id="best">0</div></div>
+  </div>
+
+  <div id="word-bar">
+    <div id="word-text"></div>
+    <div id="word-hint" class="hint">Ketuk / seret huruf, bentuk kata (min. 3 huruf).</div>
+  </div>
+
+  <div class="controls">
+    <button id="submit-btn" disabled>✓ SUBMIT WORD</button>
+    <button id="clear-btn">✕ Clear</button>
+    <button id="pause-btn">Jeda</button>
+  </div>
+
+  <div id="board-wrap">
+    <div id="board">
+      <div class="danger-line"><span>DANGER LINE</span></div>
+    </div>
+
+    <div id="title-screen" class="overlay">
+      <div class="card">
+        <h2>🍂 LETTERFALL</h2>
+        <p><b>Letter tiles fall from the sky.</b> Tap tiles — or drag across them — to pick letters in order and spell an English word, then hit <b>SUBMIT WORD</b>.</p>
+        <p>Valid words fly to your score. Longer words pay more, and back-to-back words build a <b>combo multiplier</b>. Wrong word? The tiles shake it off. If the pile reaches the top line, it's game over — and the fall gets faster every level!</p>
+        <button id="start-btn">▶ PLAY</button>
+        <div class="keys"><b>Enter</b> submit &nbsp;·&nbsp; <b>Esc</b> clear &nbsp;·&nbsp; <b>P</b> pause<br>Drag a tile across others to select them in one sweep.</div>
+      </div>
+    </div>
+
+    <div id="pause-screen" class="overlay hidden">
+      <div class="card">
+        <h2>⏸ Paused</h2>
+        <p>Take a breath. The letters are waiting.</p>
+        <button id="restart-btn" class="secondary">▶ Lanjut Main</button>
+      </div>
+    </div>
+
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="card" id="gameover-card">
+        <h2>💥 Game Over!</h2>
+        <p>The stack reached the top line.</p>
+        <div class="big-score" id="final-score">0</div>
+        <div class="row"><span>Words: <b id="final-words">0</b></span><span>Best: <b id="final-best">0</b></span></div>
+        <button id="again-btn">↻ PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="speed-label">Lv 1 · 1500 ms</div>
+  <div id="selftest" style="display:none"></div>
+</div>
+
+<script src="vendor/motion.js"></script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>
